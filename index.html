@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3. Sınıf Toplama Problemleri Testi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Uzay temalı arka plan */
+        html {
+            background-color: #0c0a09; /* Koyu uzay boşluğu */
+            background-image:
+                radial-gradient(circle at 20% 30%, rgba(100, 100, 200, 0.3) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(150, 100, 200, 0.3) 0%, transparent 40%),
+                radial-gradient(white 0.5px, transparent 0.5px); /* Yıldızlar */
+            background-size: 100% 100%, 100% 100%, 50px 50px;
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        /* Uzay gemisi HUD/Kontrol Paneli tasarımı */
+        #quiz-container {
+            background-color: rgba(17, 24, 39, 0.8); /* Koyu mavi-gri panel */
+            border: 4px solid #06b6d4; /* Neon camgöbeği çerçeve */
+            backdrop-filter: blur(10px); /* Arka planı bulanıklaştır */
+            border-radius: 1.5rem;
+            box-shadow: 0 0 25px rgba(6, 182, 212, 0.5); /* Parlama efekti */
+            width: 100%;
+            max-width: 500px;
+            padding: 1.5rem;
+            color: white;
+            display: none; /* Başlangıçta gizli */
+        }
+
+        /* Seçenek butonları (Uzay temalı) */
+        .option-btn {
+            display: flex;
+            align-items: center;
+            background-color: transparent;
+            border: 3px solid rgba(6, 182, 212, 0.4); /* Soluk camgöbeği */
+            border-radius: 1rem;
+            padding: 0.75rem 1rem; /* Mobil için padding ayarlandı */
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            text-align: left;
+            font-size: 1.1rem; /* Yazı boyutu */
+            line-height: 1.5;
+        }
+
+        .option-btn:hover,
+        .option-btn:focus {
+            background-color: rgba(6, 182, 212, 0.2);
+            border-color: #06b6d4;
+        }
+
+        /* Seçenek harf kutuları (Neon) */
+        .option-letter {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border-radius: 0.5rem;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            margin-right: 1rem;
+            color: white;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .option-letter-a { background-color: #f59e0b; } /* Turuncu/Mars */
+        .option-letter-b { background-color: #3b82f6; } /* Mavi/Neptün */
+        .option-letter-c { background-color: #ec4899; } /* Pembe/Galaksi */
+
+        /* Can (Roket) ikonu */
+        .rocket-icon {
+            width: 32px;
+            height: 32px;
+            transition: all 0.3s ease;
+        }
+
+        /* Modal (Pop-up) stilleri */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: grid; /* none yerine grid/none ile kontrol edilecek */
+            place-items: center;
+            z-index: 50;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: white;
+            color: #333;
+            padding: 2rem;
+            border-radius: 1rem;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal.show .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-btn {
+            background-color: #0891b2; /* Koyu Camgöbeği */
+            color: white;
+            font-weight: 700;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border: none;
+            font-size: 1.1rem;
+            margin-top: 1rem;
+        }
+
+        .modal-btn:hover {
+            background-color: #0e7490;
+        }
+
+        /* Geri bildirim (Doğru/Yanlış) */
+        .feedback-modal .modal-content {
+            padding: 2.5rem;
+        }
+        .feedback-text {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .text-correct { color: #16a34a; } /* Yeşil */
+        .text-incorrect { color: #dc2626; } /* Kırmızı */
+
+        /* Başlangıç ekranı */
+        #start-modal .modal-content {
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="bg-neutral-900">
+
+    <!-- Test Alanı -->
+    <div id="quiz-container">
+        <!-- Başlık Alanı: Canlar ve Soru Sayacı -->
+        <div class="flex justify-between items-center mb-6">
+            <div id="lives-container" class="flex gap-2">
+                <!-- Canlar (roketler) buraya JS ile eklenecek -->
+            </div>
+            <div id="question-counter" class="bg-cyan-700 bg-opacity-50 rounded-full px-4 py-1 text-sm font-semibold">
+                Soru 1/16
+            </div>
+        </div>
+
+        <!-- Soru Metni -->
+        <div id="question-text" class="text-xl md:text-2xl font-bold mb-8 min-h-[100px]">
+            Soru metni buraya gelecek...
+        </div>
+
+        <!-- Seçenekler -->
+        <div id="options-container">
+            <!-- Seçenek butonları buraya JS ile eklenecek -->
+        </div>
+    </div>
+
+    <!-- Başlangıç Modalı -->
+    <div id="start-modal" class="modal show">
+        <div class="modal-content">
+            <h1 class="text-2xl font-bold mb-2">Toplama İşlemi Testine Hoş Geldin!</h1>
+            <p class="text-lg mb-6">16 soruyu çözmek için 4 canın var. Hazır mısın?</p>
+            <button id="start-btn" class="modal-btn">Başla!</button>
+        </div>
+    </div>
+
+    <!-- Doğru Cevap Modalı -->
+    <div id="correct-modal" class="modal feedback-modal">
+        <div class="modal-content">
+            <span class="feedback-text text-correct">Doğru!</span>
+        </div>
+    </div>
+
+    <!-- Yanlış Cevap Modalı -->
+    <div id="incorrect-modal" class="modal feedback-modal">
+        <div class="modal-content">
+            <span class="feedback-text text-incorrect">Yanlış!</span>
+        </div>
+    </div>
+
+    <!-- Oyun Bitti Modalı -->
+    <div id="game-over-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-2xl font-bold mb-2 text-incorrect">Oyun Bitti!</h2>
+            <p class="text-lg mb-4">Maalesef tüm canlarını kaybettin.</p>
+            <p id="game-over-score" class="text-xl font-semibold mb-6">Skorun: 0/16</p>
+            <button id="restart-game-over-btn" class="modal-btn">Tekrar Dene</button>
+        </div>
+    </div>
+
+    <!-- Test Bitti (Kazanma) Modalı -->
+    <div id="win-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-2xl font-bold mb-2 text-correct">Tebrikler!</h2>
+            <p class="text-lg mb-4">Testi başarıyla tamamladın.</p>
+            <p id="win-score" class="text-xl font-semibold mb-6">Skorun: 0/16</p>
+            <button id="restart-win-btn" class="modal-btn">Yeniden Başla</button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Sorular (PDF'lerden derlenmiştir - YENİ SET) ---
+        const questions = [
+            {
+                question: "Onluk bloklarda gösterilen sayılar 123 ve 116'dır. Bu iki sayının toplamı kaçtır?",
+                options: ["239", "245", "268"],
+                answer: 0 // PDF1-S3: 123 + 116 = 239
+            },
+            {
+                question: "415 + 188 + 125 = 188 + 125 + ?  Yukarıdaki eşitlikte '?' yerine hangi sayı gelmelidir?",
+                options: ["125", "188", "415"],
+                answer: 2 // PDF1-S6: Toplamanın değişme özelliği
+            },
+            {
+                question: "452 + 245 işleminin gerçek sonucu ile (en yakın onluğa yuvarlanmış) tahmini sonucu arasındaki fark kaçtır?",
+                options: ["2", "3", "4"],
+                answer: 1 // PDF1-S7: 700 - 697 = 3
+            },
+            {
+                question: "225 + 100 işleminin zihinden yapılışı sonucu kaçtır?",
+                options: ["325", "335", "345"],
+                answer: 0 // PDF1-S10
+            },
+            {
+                question: "362 + 167 işleminin sonucu kaçtır?",
+                options: ["529", "517", "509"],
+                answer: 0 // PDF2-S2 (Elma)
+            },
+            {
+                question: "148 + 213 + 325 işleminin toplamı kaçtır?",
+                options: ["686", "743", "859"],
+                answer: 0 // PDF2-S6: 148 + 213 + 325 = 686
+            },
+            {
+                question: "325 + 256 + 248 = 829 işlemi için; 'Eldelidir', 'Toplam 800'den küçüktür', 'Birler basamağı 9'dur' ifadelerinden kaçı doğrudur?",
+                options: ["1", "2", "3"],
+                answer: 1 // PDF3-S2: (Eldeli - D), (<800 - Y), (Birler 9 - D) -> 2 doğru
+            },
+            {
+                question: "39 + 75 + 96 + ? = 308 yandaki toplama işleminde '?' yerine aşağıdaki sayılardan hangisi yazılmalıdır?",
+                options: ["98", "94", "90"],
+                answer: 0 // PDF3-S6: 39+75+96 = 210. 308-210 = 98
+            },
+            {
+                question: "217 + 133 işleminin sonucu, 356 sayısından ...?",
+                options: ["Küçüktür", "Büyüktür", "Eşittir"],
+                answer: 0 // PDF4-S3: 350 < 356
+            },
+            {
+                question: "271 + 1[?]4 işlemi eldesiz bir toplama işlemi olduğuna göre, [?] yerine kaç farklı rakam yazılabilir?",
+                options: ["1", "2", "3"],
+                answer: 2 // PDF4-S5: Onlar bas. 7+[?] < 10 olmalı. [?] = 0, 1, 2 olabilir. (3 tane)
+            },
+            {
+                question: "Oyun kuralına göre Kare sembolü 320, Üçgen sembolü 102 puan. Belinay kare ve üçgen çektiyse toplam puanı kaçtır?",
+                options: ["422", "425", "424"],
+                answer: 0 // PDF5-S1: 320 + 102 = 422
+            },
+            {
+                question: "Oyun kuralına göre Daire sembolü 321, Üçgen sembolü 102 puan. Azra daire ve üçgen çektiyse toplam puanı kaçtır?",
+                options: ["420", "423", "428"],
+                answer: 1 // PDF5-S2: 321 + 102 = 423
+            },
+            {
+                question: "(1,0,2,3,4) rakamlarıyla yazılan 3 basamaklı en büyük tek sayı ile 3 basamaklı en küçük çift sayının toplamı kaçtır?",
+                options: ["533", "531", "530"],
+                answer: 0 // PDF6-S1 (Uyarlanmış): 431 + 102 = 533
+            },
+            {
+                // HATA DÜZELTMESİ: Burada yinelenen bir soru tanımı vardı, kaldırıldı.
+                question: "6A3 + B6C = 892 işlemine göre A, B ve C rakamlarının *rakam* değerleri toplamı kaçtır? (A+B+C)",
+                options: ["229", "146", "13"],
+                answer: 2 // PDF6-S6: C=9, A=2, B=2. Rakamların Toplamı: 2+2+9 = 13.
+            },
+            {
+                question: "Bağlantılı toplama şemasında 177+148 toplanır (A), 148+124 toplanır (B). Sonra A+B toplanarak '?' bulunur. '?' kaçtır?",
+                options: ["597", "541", "496"],
+                answer: 0 // PDF6-S7: (177+148) + (148+124) = 325 + 272 = 597
+            },
+            {
+                // SORU GÜNCELLENDİ (Tahmini sorusu yerine):
+                question: 'Semih "Dört yüz kırk yedi" ve Sinem "Üç yüz doksan iki" dedi. Bu iki sayının toplamı kaçtır?',
+                options: ["839", "776", "754"],
+                answer: 0 // PDF1-S5: 447 + 392 = 839
+            }
+        ];
+
+        // --- DOM Elementleri ---
+        const quizContainer = document.getElementById('quiz-container');
+        const livesContainer = document.getElementById('lives-container');
+        const questionCounter = document.getElementById('question-counter');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+
+        const startModal = document.getElementById('start-modal');
+        const correctModal = document.getElementById('correct-modal');
+        const incorrectModal = document.getElementById('incorrect-modal');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const winModal = document.getElementById('win-modal');
+
+        const startBtn = document.getElementById('start-btn');
+        const restartGameOverBtn = document.getElementById('restart-game-over-btn');
+        const restartWinBtn = document.getElementById('restart-win-btn');
+
+        // --- Roket SVG İkonu (Yeni) ---
+        const rocketIconSVG = `
+            <svg class="rocket-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor" style="color: #ef4444;"> <!-- Kırmızı Roket -->
+                <path d="M156.6 384.9L125.7 353.1C117.2 344.5 117.2 331.1 125.7 322.6L233.4 214.9C241.9 206.3 255.3 206.3 263.9 214.9L371.6 322.6C380.1 331.1 380.1 344.5 371.6 353.1L340.7 384.9C333.3 392.3 321.1 394.8 310.6 392.3C298.3 389.2 288.8 379.7 285.7 367.4C284.5 362.6 280.9 358.9 276.1 357.8C264.9 355.2 253.1 355.2 241.9 357.8C237.1 358.9 233.5 362.6 232.3 367.4C229.2 379.7 219.7 389.2 207.4 392.3C196.9 394.8 184.7 392.3 177.3 384.9H177.3H156.6zM256 0C114.6 0 0 114.6 0 256S114.6 512 256 512s256-114.6 256-256S397.4 0 256 0zM128.4 288.3L153.1 313C161.6 321.4 174.9 321.4 183.4 313L256 240.4L328.6 313C337.1 321.4 350.4 321.4 358.9 313L383.6 288.3C392.1 279.8 392.1 266.4 383.6 257.9L281.3 155.6C272.8 147.1 259.4 142.1 245.9 142.1H245.9C232.4 142.1 219 147.1 210.5 155.6L128.4 257.9C119.9 266.4 119.9 279.8 128.4 288.3z"/>
+            </svg>`;
+        
+        const rocketLostIconSVG = `
+            <svg class="rocket-icon opacity-30" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor" style="color: #ef4444;">
+                <path d="M156.6 384.9L125.7 353.1C117.2 344.5 117.2 331.1 125.7 322.6L233.4 214.9C241.9 206.3 255.3 206.3 263.9 214.9L371.6 322.6C380.1 331.1 380.1 344.5 371.6 353.1L340.7 384.9C333.3 392.3 321.1 394.8 310.6 392.3C298.3 389.2 288.8 379.7 285.7 367.4C284.5 362.6 280.9 358.9 276.1 357.8C264.9 355.2 253.1 355.2 241.9 357.8C237.1 358.9 233.5 362.6 232.3 367.4C229.2 379.7 219.7 389.2 207.4 392.3C196.9 394.8 184.7 392.3 177.3 384.9H177.3H156.6zM256 0C114.6 0 0 114.6 0 256S114.6 512 256 512s256-114.6 256-256S397.4 0 256 0zM128.4 288.3L153.1 313C161.6 321.4 174.9 321.4 183.4 313L256 240.4L328.6 313C337.1 321.4 350.4 321.4 358.9 313L383.6 288.3C392.1 279.8 392.1 266.4 383.6 257.9L281.3 155.6C272.8 147.1 259.4 142.1 245.9 142.1H245.9C232.4 142.1 219 147.1 210.5 155.6L128.4 257.9C119.9 266.4 119.9 279.8 128.4 288.3z"/>
+            </svg>`;
+
+        // --- Oyun Değişkenleri ---
+        let currentQuestionIndex = 0;
+        let lives = 4;
+        let score = 0;
+        let questionsShuffled = [];
+
+        // --- Fonksiyonlar ---
+
+        // Testi başlatan fonksiyon
+        function startGame() {
+            currentQuestionIndex = 0;
+            lives = 4;
+            score = 0;
+            // Soruları karıştır (her seferinde farklı sıra için)
+            questionsShuffled = [...questions].sort(() => Math.random() - 0.5);
+            
+            startModal.classList.remove('show');
+            gameOverModal.classList.remove('show');
+            winModal.classList.remove('show');
+            quizContainer.style.display = 'block';
+
+            updateLivesDisplay();
+            showQuestion();
+        }
+
+        // Can göstergesini günceller
+        function updateLivesDisplay() {
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                if (i < lives) {
+                    livesContainer.innerHTML += rocketIconSVG;
+                } else {
+                    livesContainer.innerHTML += rocketLostIconSVG;
+                }
+            }
+        }
+
+        // Ekrana soruyu getirir
+        function showQuestion() {
+            // Butonları tekrar aktif et
+            optionsContainer.style.pointerEvents = 'auto';
+
+            // Test bittiyse kazanma ekranını göster
+            if (currentQuestionIndex >= questionsShuffled.length) {
+                showWinScreen();
+                return;
+            }
+
+            const question = questionsShuffled[currentQuestionIndex];
+            questionText.innerText = question.question;
+            questionCounter.innerText = `Soru ${currentQuestionIndex + 1}/${questionsShuffled.length}`;
+            
+            optionsContainer.innerHTML = '';
+            const optionLetters = ['A', 'B', 'C'];
+            const letterClasses = ['a', 'b', 'c'];
+
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.classList.add('option-btn');
+                button.innerHTML = `
+                    <div class="option-letter option-letter-${letterClasses[index]}">
+                        ${optionLetters[index]}
+                    </div>
+                    <span>${option}</span>
+                `;
+                button.addEventListener('click', () => checkAnswer(index));
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        // Cevabı kontrol eder
+        function checkAnswer(selectedIndex) {
+            // Cevap verdikten sonra butonları pasif yap
+            optionsContainer.style.pointerEvents = 'none';
+
+            const correctIndex = questionsShuffled[currentQuestionIndex].answer;
+
+            if (selectedIndex === correctIndex) {
+                // Doğru cevap
+                score++;
+                showFeedbackModal(correctModal);
+            } else {
+                // Yanlış cevap
+                lives--;
+                updateLivesDisplay();
+                showFeedbackModal(incorrectModal);
+            }
+        }
+
+        // Doğru/Yanlış modalını gösterir ve bir sonraki adıma geçer
+        function showFeedbackModal(modal) {
+            modal.classList.add('show');
+
+            setTimeout(() => {
+                modal.classList.remove('show');
+                
+                if (lives <= 0) {
+                    // Can bittiyse oyunu bitir
+                    showGameOver();
+                } else {
+                    // Sonraki soruya geç
+                    currentQuestionIndex++;
+                    showQuestion();
+                }
+            }, 1200); // 1.2 saniye bekle
+        }
+
+        // Oyunu kaybetme ekranı
+        function showGameOver() {
+            quizContainer.style.display = 'none';
+            document.getElementById('game-over-score').innerText = `Skorun: ${score}/${questionsShuffled.length}`;
+            gameOverModal.classList.add('show');
+        }
+
+        // Oyunu kazanma ekranı
+        function showWinScreen() {
+            quizContainer.style.display = 'none';
+            document.getElementById('win-score').innerText = `Skorun: ${score}/${questionsShuffled.length}`;
+            winModal.classList.add('show');
+        }
+
+        // --- Olay Dinleyicileri ---
+        startBtn.addEventListener('click', startGame);
+        restartGameOverBtn.addEventListener('click', startGame);
+        restartWinBtn.addEventListener('click', startGame);
+
+    </script>
+</body>
+</html>
